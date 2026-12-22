@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAZIK 4.0</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  body { margin:0; padding:16px; font-family:system-ui,sans-serif; background:#17212b; color:#fff; text-align:center; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  button { padding:16px 8px; font-size:17px; border:0; border-radius:12px; background:#2b88d9; color:#fff; }
+  #out { min-height:110px; margin:16px 0; padding:16px; border-radius:12px; background:#242f3d; white-space:pre-line; font-size:18px; }
+  #choices { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<h2>🎮 K A Z I K 4.0</h2>
+<div>⭐ Твои очки: <b id="points"></b></div>
+<div id="out">Выбирай игру!</div>
+<div id="choices"></div>
+<p></p>
+<div class="grid">
+  <button onclick="rocket()">🚀 Ракета</button>
+  <button onclick="slots()">🎰 Слоты</button>
+  <button onclick="cards()">🃏 Карты</button>
+  <button onclick="chest()">🎁 Сундук</button>
+  <button onclick="number()">🔢 Число</button>
+  <button onclick="rps()">✊ Дуэль</button>
+</div>
+
+<script>
+if (window.Telegram && Telegram.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
+
+let points = 100;
+try { points = Number(localStorage.getItem('points') ?? 100); } catch (e) {}
+
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = list => list[rand(0, list.length - 1)];
+
+function show(text, reward = 0) {
+  points += reward;
+  try { localStorage.setItem('points', points); } catch (e) {}
+  $('points').textContent = points;
+  $('out').textContent = text + (reward ? `\n+${reward} ⭐` : '');
+  $('choices').replaceChildren();
+}
+
+function ask(text, options, onPick) {
+  show(text);
+  options.forEach(option => {
+    const b = document.createElement('button');
+    b.textContent = option;
+    b.onclick = () => onPick(option);
+    $('choices').appendChild(b);
+  });
+}
+
+function rocket() {
+  const m = rand(1, 5);
+  show(`🚀 Ракета долетела!\nМножитель: x${m}`, m * 5);
+}
+
+function slots() {
+  const spin = [1, 2, 3].map(() => pick(['🍒', '🍋', '🍇', '💎', '⭐']));
+  const same = new Set(spin).size;
+  show(spin.join(' | '), same === 1 ? 30 : same === 2 ? 15 : 5);
+}
+
+function cards() {
+  const answer = pick(['⚫ Чёрный', '🔴 Красный']);
+  ask('🃏 Угадай цвет карты!', ['⚫ Чёрный', '🔴 Красный'], c =>
+    c === answer ? show('🎉 Угадал!', 10) : show('🙂 Не угадал!'));
+}
+
+function chest() {
+  show('🎁 Ты открыл сундук!', rand(5, 25));
+}
+
+function number() {
+  const secret = rand(1, 5);
+  ask('🔢 Выбери число от 1 до 5', [1, 2, 3, 4, 5], n =>
+    n === secret ? show('🎉 Правильно!', 15) : show(`🙂 Не угадал! Было: ${secret}`));
+}
+
+function rps() {
+  const all = ['✊ Камень', '✋ Бумага', '✌️ Ножницы'];
+  ask('Выбирай:', all, me => {
+    const bot = pick(all);
+    const diff = (all.indexOf(me) - all.indexOf(bot) + 3) % 3;
+    const text = `Ты: ${me}\nБот: ${bot}\n`;
+    if (diff === 0) show(text + '🤝 Ничья!');
+    else if (diff === 1) show(text + '🏆 Победа!', 10);
+    else show(text + '🤖 Победил бот!');
+  });
+}
+
+$('points').textContent = points;
+</script>
+</body>
+</html>
